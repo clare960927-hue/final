@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>蛋糕打字烘焙坊 | Cake Typing Bakery</title>
+<style>
+:root{
+  --ink:#5b3a29; --pink:#ff8fb1; --pink-d:#e2527f; --card:#fffdf9; --line:#f2d9cf;
+  --mint:#2bb673; --gold:#f5b400; --k:clamp(28px,4.8vw,50px);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  color:var(--ink);
+  background:radial-gradient(circle at 15% 10%,#ffe3ee,transparent 55%),radial-gradient(circle at 85% 90%,#ffeac8,transparent 55%),#fff6ee;
+  background-attachment:fixed; overflow-x:hidden;
+}
+.screen{display:none;min-height:100vh;padding:14px 14px 28px;position:relative}
+.screen.active{display:block}
+.hidden{display:none!important}
+
+/* 按鈕 */
+.btn{font:inherit;font-weight:700;border:0;border-radius:999px;padding:10px 22px;background:var(--pink);color:#fff;cursor:pointer;box-shadow:0 4px 0 var(--pink-d);transition:transform .08s,box-shadow .08s}
+.btn:hover{filter:brightness(1.05)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--pink-d)}
+.btn.alt{background:#fff;color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 0 var(--line)}
+.btn.small{padding:6px 14px;font-size:14px}
+.btn:focus-visible{outline:3px solid #ffb800;outline-offset:2px}
+
+/* ---------- 主選單 ---------- */
+.menu-wrap{max-width:1000px;margin:0 auto;text-align:center;position:relative;z-index:1}
+.title{font-size:clamp(30px,6vw,56px);margin:22px 0 4px;color:var(--pink-d);text-shadow:0 3px 0 #fff,0 6px 0 #ffd3e1}
+.sub{opacity:.8;margin:0 0 24px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;text-align:left}
+.card{background:var(--card);border:3px solid var(--line);border-radius:22px;padding:16px 18px;cursor:pointer;position:relative;transition:transform .15s,box-shadow .15s}
+.card:hover{transform:translateY(-4px);box-shadow:0 10px 22px rgba(226,82,127,.18)}
+.card.locked{opacity:.55;filter:grayscale(.5);cursor:not-allowed}
+.card.locked:hover{transform:none;box-shadow:none}
+.card .ic{font-size:38px}
+.card .tag{position:absolute;top:14px;right:16px;font-size:12px;font-weight:700;background:#ffe0ea;color:var(--pink-d);padding:2px 10px;border-radius:999px}
+.card h3{margin:4px 0 4px;font-size:20px}
+.card p{margin:0 0 8px;font-size:14px;opacity:.85;line-height:1.5}
+.stars{color:#ffb800;letter-spacing:2px;font-size:18px}
+.meta{font-size:13px;opacity:.7}
+
+/* ---------- 成就蒐集區（烹飪師執照） ---------- */
+.license-section{
+  margin:26px auto 10px; max-width:980px; background:#fff; border:3px solid var(--line);
+  border-radius:24px; padding:18px 20px; text-align:left;
+  box-shadow:0 8px 24px rgba(120,70,50,.08);
+}
+.license-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.license-head h2{margin:0;font-size:20px;color:var(--pink-d)}
+.license-count{background:#fff3d6;color:#9a6b00;font-weight:700;font-size:13px;padding:4px 12px;border-radius:999px}
+.license-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.lic-card{
+  position:relative; border-radius:16px; padding:14px 14px 12px;
+  border:2px dashed #e2d1c5; background:#faf7f4; color:#8d7668;
+  transition:transform .15s,box-shadow .15s;
+}
+.lic-card.earned{
+  border:2px solid #f0c05a;
+  background:linear-gradient(145deg,#fffef7,#fff4d9);
+  color:var(--ink);
+  box-shadow:0 6px 14px rgba(245,180,0,.18);
+}
+.lic-card.earned:hover{transform:translateY(-2px)}
+.lic-badge{font-size:32px;line-height:1;margin-bottom:6px;filter:grayscale(1);opacity:.45}
+.lic-card.earned .lic-badge{filter:none;opacity:1}
+.lic-rank{font-size:11px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:#b8860b;margin-bottom:2px}
+.lic-card:not(.earned) .lic-rank{color:#a89488}
+.lic-name{font-size:16px;font-weight:800;margin-bottom:4px}
+.lic-desc{font-size:12px;line-height:1.45;opacity:.85}
+.lic-stamp{
+  position:absolute;top:10px;right:10px;font-size:11px;font-weight:800;
+  padding:2px 8px;border-radius:999px;background:#e8dfd8;color:#7a6558;
+}
+.lic-card.earned .lic-stamp{background:#2bb673;color:#fff}
+
+.help{margin:20px auto 8px;max-width:760px;background:#fff;border:2px dashed var(--line);border-radius:18px;padding:12px 18px;font-size:14px;line-height:1.8;text-align:left}
+.menu-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.fall{position:fixed;top:-60px;font-size:28px;animation:fall linear infinite;opacity:.55;pointer-events:none;z-index:0}
+@keyframes fall{to{transform:translateY(115vh) rotate(360deg)}}
+
+/* ---------- 虛擬鍵盤（僅供教學區對照使用） ---------- */
+.kb{display:inline-block;text-align:left;user-select:none}
+.kb-row{display:flex;gap:5px;margin:5px 0}
+.kb-row.r1{margin-left:calc(var(--k)*.38)}
+.kb-row.r2{margin-left:calc(var(--k)*.95)}
+.key{
+  width:var(--k);height:calc(var(--k)*.95);border-radius:10px;display:flex;align-items:center;justify-content:center;
+  font-weight:800;font-size:calc(var(--k)*.42);position:relative;cursor:pointer;
+  background:#fff;background:color-mix(in srgb,var(--c) 38%,#fff);
+  border:2px solid var(--c);border-bottom-width:4px;transition:transform .12s,opacity .12s;
+}
+.key.bump::after{content:"";position:absolute;bottom:18%;left:30%;right:30%;height:3px;border-radius:3px;background:var(--ink);opacity:.55}
+.key.target{background:var(--c);color:#fff;transform:translateY(-3px) scale(1.12);box-shadow:0 0 0 3px #fff,0 0 0 6px var(--c);z-index:2}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:center;font-size:14px;margin:14px 0 8px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin:0 5px -1px 0;border:1px solid rgba(0,0,0,.15)}
+
+/* ---------- 教學（單一鍵盤對照學習） ---------- */
+.topbar{display:flex;gap:10px;align-items:center;justify-content:space-between;max-width:980px;margin:0 auto 12px}
+.tut{max-width:920px;margin:0 auto;text-align:center}
+.tcard{background:#fff;border:3px solid var(--line);border-radius:24px;padding:18px 22px;margin:12px auto 20px;max-width:760px;box-shadow:0 8px 20px rgba(120,70,50,.08)}
+.t-readout{display:flex;align-items:center;justify-content:center;gap:20px;flex-wrap:wrap}
+.big{font-size:clamp(54px,11vw,92px);font-weight:800;line-height:1;color:var(--pink-d);min-width:96px}
+.t-info{text-align:left;max-width:420px}
+.tip{font-size:15px;line-height:1.6;background:#fff3d6;border-radius:14px;padding:10px 16px;margin:14px auto;max-width:760px}
+.shake{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+
+/* ---------- 遊戲（已移除鍵盤圖示，放大畫布視野） ---------- */
+#game{--chrome:145px}
+.hud{max-width:980px;margin:0 auto 8px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.hud-title{font-weight:800;font-size:18px;flex:1;min-width:140px}
+.hud-stat{background:#fff;border:2px solid var(--line);border-radius:14px;padding:3px 12px;font-size:15px;white-space:nowrap}
+.progress{position:relative;margin:0 auto 8px;height:22px;background:#fff;border:2px solid var(--line);border-radius:999px;overflow:hidden;width:min(100%,calc((100vh - var(--chrome))*1.5));min-width:min(100%,560px)}
+#gBar{height:100%;width:0;background:linear-gradient(90deg,#ff9ec4,#ffb37a);transition:width .25s}
+#gProgText{position:absolute;inset:0;text-align:center;font-size:13px;font-weight:700;line-height:18px}
+.stage{position:relative;margin:0 auto;border-radius:20px;overflow:hidden;border:4px solid #fff;box-shadow:0 10px 30px rgba(120,70,50,.22);width:min(100%,calc((100vh - var(--chrome))*1.5));min-width:min(100%,560px)}
+canvas{display:block;width:100%;height:auto;background:#ffeef3}
+.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(255,246,238,.86);backdrop-filter:blur(3px);text-align:center;padding:12px;overflow:auto}
+.panel{background:#fff;border:3px solid var(--line);border-radius:24px;padding:20px 26px;max-width:480px;box-shadow:0 10px 30px rgba(120,70,50,.15)}
+.panel h2{margin:0 0 6px;font-size:26px;color:var(--pink-d)}
+.panel p{margin:6px 0;line-height:1.6;font-size:15px}
+.panel .stars{font-size:38px;margin:2px 0}
+.lic-unlock-box{margin:10px auto;padding:10px 14px;border-radius:14px;background:linear-gradient(145deg,#fffef5,#fff0c2);border:2px solid #f0c05a;font-size:14px;color:#5b3a29}
+.stat-list{list-style:none;padding:0;margin:8px 0 12px;display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;text-align:left;font-size:15px}
+.stat-list li{background:#fff7ee;border-radius:10px;padding:5px 10px}
+.actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 20px;border-radius:999px;font-size:15px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:50}
+#toast.show{opacity:.95}
+</style>
+</head>
+<body>
+
+<!-- ===================== 主選單 ===================== -->
+<section id="menu" class="screen active">
+  <div class="menu-wrap">
+    <h1 class="title">🍰 蛋糕打字烘焙坊</h1>
+    <p class="sub">接住從天而降的配料，用鍵盤把空白的蛋糕裝飾成美味的甜點！</p>
+
+    <div class="cards" id="cards"></div>
+
+    <!-- 成就蒐集區：烹飪師執照 -->
+    <div class="license-section">
+      <div class="license-head">
+        <h2>📜 成就蒐集區・烹飪師執照</h2>
+        <span class="license-count" id="licCount">已獲得 0 / 4 張</span>
+      </div>
+      <div class="license-grid" id="licGrid"></div>
+    </div>
+
+    <div class="help">
+      <b>🎮 玩法說明</b><br>
+      ① 先到「鍵盤位置對照」熟悉每根手指負責的英文字母，再依序挑戰 4 個關卡。<br>
+      ② 配料掉下來時，<b>輸入它下方的字母或單字</b>，配料就會飛到蛋糕上；漏掉太多次蛋糕就搞砸了！<br>
+      ③ 單字關卡：打出第一個字母會「鎖定」該單字，打錯不會扣血但會中斷連擊；按 <kbd>Backspace</kbd> 可取消鎖定。<br>
+      ④ 完成每一個關卡，就能獲得一張專屬的<b>烹飪師執照</b>！<kbd>Esc</kbd> 可暫停。⚠ 請先切換成<b>英文（英數）輸入模式</b>。
+    </div>
+    <div class="menu-actions">
+      <button class="btn alt small" id="btnSound">🔊 音效：開</button>
+      <button class="btn alt small" id="btnUnlock">🔓 解鎖全部關卡</button>
+      <button class="btn alt small" id="btnReset">🗑 重置進度</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 鍵盤位置對照（單一統合） ===================== -->
+<section id="tutorial" class="screen">
+  <div class="topbar">
+    <button class="btn alt small" data-go="menu">⬅ 回選單</button>
+    <b style="font-size:18px">⌨️ 鍵盤位置與指法對照</b>
+    <button class="btn small" id="btnGoL1">前往第 1 關 ▶</button>
+  </div>
+  <div class="tut">
+    <div class="tip">
+      📖 <b>基準位置提示</b>：左手四指輕放在 <b>A S D F</b>，右手四指放在 <b>J K L ;</b>（<b>F</b> 與 <b>J</b> 鍵上有小橫線凸點）。<br>
+      你可以直接<b>按下實體鍵盤上的字母</b>，或是<b>點擊下方按鍵</b>，上方會顯示對應的手指！
+    </div>
+
+    <div class="tcard">
+      <div class="t-readout">
+        <div class="big" id="tBig">F</div>
+        <div class="t-info">
+          <div style="font-size:14px;opacity:.7;margin-bottom:4px">目前選取 / 按下的按鍵</div>
+          <div id="tFinger" style="font-size:20px;font-weight:700;margin-bottom:6px"></div>
+          <div id="tFingerKeys" style="font-size:14px;opacity:.85"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="kb" id="tKb"></div>
+    <div class="legend" id="tLegend"></div>
+  </div>
+</section>
+
+<!-- ===================== 遊戲（純淨蛋糕視野，無鍵盤圖示） ===================== -->
+<section id="game" class="screen">
+  <div class="hud">
+    <button class="btn alt small" id="gBack">⬅ 選單</button>
+    <div class="hud-title" id="gTitle"></div>
+    <div class="hud-stat">分數 <b id="gScore">0</b></div>
+    <div class="hud-stat">連擊 <b id="gCombo">0</b></div>
+    <div class="hud-stat" id="gLives"></div>
+    <button class="btn alt small" id="gPause">⏸ 暫停</button>
+  </div>
+  <div class="progress"><div id="gBar"></div><div id="gProgText"></div></div>
+  <div class="stage" id="stage">
+    <canvas id="cv"></canvas>
+    <div class="overlay" id="ovIntro"></div>
+    <div class="overlay hidden" id="ovPause"></div>
+    <div class="overlay hidden" id="ovResult"></div>
+  </div>
+</section>
+
+<div id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+
+/* =====================================================
+   小工具
+===================================================== */
+const $  = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const rand  = (a,b) => a + Math.random()*(b-a);
+const pick  = a => a[Math.floor(Math.random()*a.length)];
+const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
+const shuffle = a => { a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
+
+/* =====================================================
+   資料設定
+===================================================== */
+const FINGERS = [
+  {name:'左手小指',   color:'#ff9ec4', keys:'qaz'},
+  {name:'左手無名指', color:'#ffb37a', keys:'wsx'},
+  {name:'左手中指',   color:'#ffd95e', keys:'edc'},
+  {name:'左手食指',   color:'#7fdc9c', keys:'rfvtgb'},
+  {name:'右手食指',   color:'#6fd6d6', keys:'yhnujm'},
+  {name:'右手中指',   color:'#8cb8ff', keys:'ik'},
+  {name:'右手無名指', color:'#c3a2ff', keys:'ol'},
+  {name:'右手小指',   color:'#f59bf0', keys:'p;'},
+];
+const FINGER_OF = {};
+FINGERS.forEach(f => [...f.keys].forEach(k => FINGER_OF[k] = f));
+
+// 四個關卡 + 對應的烹飪師執照
+const LEVELS = [
+  {
+    n:1, title:'慢速字母', desc:'字母慢慢飄落，先熟悉每個字母的位置。',
+    mode:'letter', speed:42, interval:2.2, target:12, lives:5, icon:'🍓',
+    license:{rank:'LEVEL 1 執照', name:'學徒烘焙師執照', badge:'🧑‍🍳', desc:'通關「慢速字母」即可獲得'}
+  },
+  {
+    n:2, title:'快速字母', desc:'字母加速掉落，訓練反應與手指記憶。',
+    mode:'letter', speed:88, interval:1.05, target:20, lives:5, icon:'🍒',
+    license:{rank:'LEVEL 2 執照', name:'助理甜點師執照', badge:'🧁', desc:'通關「快速字母」即可獲得'}
+  },
+  {
+    n:3, title:'慢速單字', desc:'烘焙相關的短單字，一個字母一個字母打。',
+    mode:'word', speed:28, interval:3.6, target:12, lives:5, icon:'🍪', minLen:3, maxLen:5,
+    license:{rank:'LEVEL 3 執照', name:'專業糕點師執照', badge:'🏅', desc:'通關「慢速單字」即可獲得'}
+  },
+  {
+    n:4, title:'快速單字', desc:'長單字快速落下，挑戰最高分！',
+    mode:'word', speed:50, interval:2.6, target:16, lives:5, icon:'🎂', minLen:5, maxLen:9,
+    license:{rank:'LEVEL 4 執照', name:'大師級蛋糕主廚執照', badge:'👑', desc:'通關「快速單字」即可獲得'}
+  },
+];
+
+const WORDS = ('egg jam pie nut tea bun fig oat ice oil pan cup jar yam '+
+ 'milk bake cake oven rice salt corn lime plum pear mint bowl cook sift heat cool chip tart roll pour whip zest date fork '+
+ 'sugar flour cream honey berry cocoa whisk spoon apple lemon candy bread fruit grape melon mango peach icing sweet spice sauce glaze dough '+
+ 'butter muffin cookie almond cherry banana pastry waffle batter yogurt walnut custard '+
+ 'vanilla pudding brownie topping caramel dessert berries '+
+ 'sprinkle cinnamon cupcake pancakes meringue chocolate blueberry raspberry croissant').split(' ');
+
+const EMOJIS = ['🍓','🍒','🫐','🍫','🍬','🍪','🥝','🍑','🍊','🍇'];
+
+/* =====================================================
+   存檔
+===================================================== */
+const SAVE_KEY = 'cakeTypingBakery.v2';
+let save = {levels:{}, sound:true, unlockAll:false};
+try{ const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if(s) Object.assign(save,s); }catch(e){}
+function persist(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(save)); }catch(e){} }
+function unlocked(n){
+  if(save.unlockAll || n===1) return true;
+  return !!(save.levels[n-1] && save.levels[n-1].stars>0);
+}
+
+/* =====================================================
+   音效（Web Audio）
+===================================================== */
+let AC=null;
+function ensureAudio(){
+  if(!save.sound) return;
+  try{ if(!AC) AC=new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==='suspended') AC.resume(); }catch(e){}
+}
+function tone(f,d,type='sine',v=.07,delay=0){
+  if(!save.sound||!AC) return;
+  const t=AC.currentTime+delay, o=AC.createOscillator(), g=AC.createGain();
+  o.type=type; o.frequency.value=f;
+  g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t+d+.02);
+}
+const sfx = {
+  ok(){ tone(700,.07,'triangle',.06); },
+  pop(){ tone(520,.1,'triangle',.08); tone(880,.12,'triangle',.07,.07); },
+  bad(){ tone(150,.14,'sawtooth',.05); },
+  miss(){ tone(260,.18,'square',.05); tone(180,.25,'square',.05,.12); },
+  win(){ [523,659,784,1047,1319].forEach((f,i)=>tone(f,.22,'triangle',.08,i*.11)); },
+  lose(){ [392,330,262,196].forEach((f,i)=>tone(f,.25,'sawtooth',.05,i*.16)); }
+};
+
+/* =====================================================
+   畫面切換 / 提示訊息
+===================================================== */
+let cur='menu', G=null;
+function show(name){
+  cur=name;
+  $$('.screen').forEach(s=>s.classList.toggle('active', s.id===name));
+  window.scrollTo(0,0);
+}
+let toastT;
+function toast(msg){
+  const t=$('#toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),1800);
+}
+function goMenu(){ if(G) G.running=false; renderMenu(); show('menu'); }
+$$('[data-go="menu"]').forEach(b=>b.onclick=goMenu);
+$('#btnGoL1').onclick=()=>{ ensureAudio(); openLevel(1); };
+
+/* =====================================================
+   主選單與成就蒐集區
+===================================================== */
+function renderMenu(){
+  const box=$('#cards'); box.innerHTML='';
+
+  const add=(o)=>{
+    const d=document.createElement('div');
+    d.className='card'+(o.locked?' locked':'');
+    d.innerHTML=`<span class="tag">${o.tag}</span><div class="ic">${o.locked?'🔒':o.icon}</div>
+      <h3>${o.title}</h3><p>${o.desc}</p>${o.extra||''}<div class="meta">${o.meta}</div>`;
+    d.onclick=()=>{ ensureAudio(); if(o.locked){ toast(o.lockMsg); d.classList.add('shake'); setTimeout(()=>d.classList.remove('shake'),300); } else o.go(); };
+    box.appendChild(d);
+  };
+
+  add({
+    tag:'對照學習', icon:'⌨️', title:'鍵盤位置對照',
+    desc:'單一完整彩色鍵盤，隨時對照練習指法與按鍵位置。',
+    meta:'自由點擊或按實體鍵盤查看', go:()=>openTutorial()
+  });
+
+  LEVELS.forEach(L=>{
+    const rec=save.levels[L.n]||{stars:0,best:0};
+    add({
+      tag:'第 '+L.n+' 關', icon:L.icon, title:L.title, desc:L.desc,
+      extra:`<div class="stars">${'★'.repeat(rec.stars)}${'☆'.repeat(3-rec.stars)}</div>`,
+      meta:`目標 ${L.target} 個配料 · 最高分 ${rec.best}`,
+      locked:!unlocked(L.n), lockMsg:'請先通關上一關', go:()=>openLevel(L.n)
+    });
+  });
+
+  // 渲染成就蒐集區（烹飪師執照）
+  const licGrid=$('#licGrid'); licGrid.innerHTML='';
+  let earnedCount=0;
+  LEVELS.forEach(L=>{
+    const rec=save.levels[L.n];
+    const earned=!!(rec && rec.stars>0);
+    if(earned) earnedCount++;
+    const div=document.createElement('div');
+    div.className='lic-card'+(earned?' earned':'');
+    div.innerHTML=`
+      <span class="lic-stamp">${earned?'已獲得':'未獲得'}</span>
+      <div class="lic-badge">${L.license.badge}</div>
+      <div class="lic-rank">${L.license.rank}</div>
+      <div class="lic-name">${L.license.name}</div>
+      <div class="lic-desc">${earned ? '最高分 '+rec.best+' · '+('★'.repeat(rec.stars)) : L.license.desc}</div>
+    `;
+    licGrid.appendChild(div);
+  });
+  $('#licCount').textContent=`已獲得 ${earnedCount} / ${LEVELS.length} 張`;
+
+  $('#btnSound').textContent = save.sound ? '🔊 音效：開' : '🔇 音效：關';
+}
+$('#btnSound').onclick=()=>{ save.sound=!save.sound; persist(); ensureAudio(); renderMenu(); };
+$('#btnUnlock').onclick=()=>{ save.unlockAll=true; persist(); renderMenu(); toast('已解鎖全部關卡'); };
+$('#btnReset').onclick=()=>{ if(confirm('確定要清除所有關卡進度與執照嗎？')){ save={levels:{},sound:save.sound,unlockAll:false}; persist(); renderMenu(); toast('進度已重置'); } };
+
+// 選單背景：緩緩掉落的甜點
+(function(){
+  const list=['🍓','🍒','🍰','🧁','🍫','🍪','🍬','🍩'];
+  for(let i=0;i<12;i++){
+    const s=document.createElement('span'); s.className='fall'; s.textContent=pick(list);
+    s.style.left=rand(0,96)+'vw'; s.style.animationDuration=rand(9,18)+'s'; s.style.animationDelay=(-rand(0,18))+'s';
+    s.style.fontSize=rand(22,38)+'px'; document.body.appendChild(s);
+  }
+})();
+
+/* =====================================================
+   單一虛擬鍵盤（僅供教學區對照學習）
+===================================================== */
+const KB_ROWS=['qwertyuiop','asdfghjkl;','zxcvbnm'];
+function buildKb(el, onClickKey){
+  el.innerHTML=''; const map={};
+  KB_ROWS.forEach((row,ri)=>{
+    const r=document.createElement('div'); r.className='kb-row r'+ri;
+    for(const ch of row){
+      const k=document.createElement('div'); k.className='key'+((ch==='f'||ch==='j')?' bump':'');
+      k.textContent=ch.toUpperCase(); k.style.setProperty('--c',FINGER_OF[ch].color);
+      if(onClickKey) k.onclick=()=>{ ensureAudio(); sfx.ok(); onClickKey(ch); };
+      r.appendChild(k); map[ch]=k;
+    }
+    el.appendChild(r);
+  });
+  return map;
+}
+function codeToChar(code){
+  const m=/^Key([A-Z])$/.exec(code);
+  if(m) return m[1].toLowerCase();
+  if(code==='Semicolon') return ';';
+  return null;
+}
+
+const tMap = buildKb($('#tKb'), highlightTutorialKey);
+$('#tLegend').innerHTML = FINGERS.map(f=>`<span><i class="dot" style="background:${f.color}"></i>${f.name}</span>`).join('');
+
+function highlightTutorialKey(ch){
+  if(!FINGER_OF[ch]) return;
+  for(const k in tMap) tMap[k].classList.toggle('target', k===ch);
+  const f = FINGER_OF[ch];
+  $('#tBig').textContent = ch.toUpperCase();
+  $('#tFinger').innerHTML = `<i class="dot" style="background:${f.color}"></i>${f.name}`;
+  $('#tFingerKeys').textContent = `這根手指負責：${f.keys.toUpperCase().split('').join('、')}`;
+}
+function openTutorial(){
+  show('tutorial');
+  highlightTutorialKey('f');
+}
+function tutorialKey(e){
+  const ch = codeToChar(e.code);
+  if(!ch) return;
+  e.preventDefault();
+  if(!e.repeat) sfx.ok();
+  highlightTutorialKey(ch);
+}
+
+/* =====================================================
+   遊戲：場景常數與繪圖
+===================================================== */
+const W=960, H=640;
+const CAKE={cx:480, baseY:565, rx:130, ry:40, h:125}; CAKE.topY=CAKE.baseY-CAKE.h;
+const DEAD_Y=345;
+const cv=$('#cv'), ctx=cv.getContext('2d');
+const DPR=Math.min(2,window.devicePixelRatio||1);
+cv.width=W*DPR; cv.height=H*DPR; ctx.setTransform(DPR,0,0,DPR,0,0);
+const EMOJI_FONT='"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+const MONO='"Courier New",ui-monospace,Menlo,monospace';
+let CW=13;
+
+function ell(c,x,y,rx,ry){ c.beginPath(); c.ellipse(x,y,rx,ry,0,0,Math.PI*2); }
+function rr(c,x,y,w,h,r){ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
+
+const bgc=document.createElement('canvas'); bgc.width=W*DPR; bgc.height=H*DPR;
+(function(){
+  const c=bgc.getContext('2d'); c.setTransform(DPR,0,0,DPR,0,0);
+  const g=c.createLinearGradient(0,0,0,H); g.addColorStop(0,'#ffdfeb'); g.addColorStop(.7,'#fff1e0'); g.addColorStop(1,'#ffe8cf');
+  c.fillStyle=g; c.fillRect(0,0,W,H);
+  c.fillStyle='rgba(255,255,255,.55)';
+  for(let i=0;i<30;i++){ ell(c,(i*137)%W,(i*89)%440,16+(i%4)*5,16+(i%4)*5); c.fill(); }
+  const cols=['#ff9ec4','#ffd95e','#8be0c4','#9ec8ff','#c3a2ff'];
+  c.strokeStyle='#d9a38f'; c.lineWidth=2; c.beginPath(); c.moveTo(0,8); c.quadraticCurveTo(W/2,92,W,8); c.stroke();
+  for(let i=1;i<20;i++){
+    const t=i/20, x=(1-t)*(1-t)*0+2*(1-t)*t*(W/2)+t*t*W, y=(1-t)*(1-t)*8+2*(1-t)*t*92+t*t*8;
+    c.fillStyle=cols[i%cols.length]; c.beginPath(); c.moveTo(x-16,y); c.lineTo(x+16,y); c.lineTo(x,y+30); c.closePath(); c.fill();
+  }
+  const tg=c.createLinearGradient(0,500,0,H); tg.addColorStop(0,'#cf9568'); tg.addColorStop(1,'#a8693f');
+  c.fillStyle=tg; c.fillRect(0,500,W,H-500);
+  c.fillStyle='#e3b48c'; c.fillRect(0,500,W,5);
+  c.fillStyle='rgba(0,0,0,.07)'; c.fillRect(0,562,W,2); c.fillRect(0,610,W,2);
+})();
+
+function drawCake(g){
+  const {cx,baseY,rx,ry,topY}=CAKE;
+  ctx.fillStyle='rgba(70,35,20,.2)'; ell(ctx,cx,baseY+18,rx+62,ry+14); ctx.fill();
+  ctx.fillStyle='#fff'; ell(ctx,cx,baseY+4,rx+52,ry+8); ctx.fill();
+  ctx.strokeStyle='#ead6cc'; ctx.lineWidth=3; ctx.stroke();
+  ctx.fillStyle='#f6ebe5'; ell(ctx,cx,baseY+4,rx+30,ry+1); ctx.fill();
+
+  const bg=ctx.createLinearGradient(cx-rx,0,cx+rx,0);
+  bg.addColorStop(0,'#f2d9c6'); bg.addColorStop(.28,'#fff8ef'); bg.addColorStop(.72,'#fff3e6'); bg.addColorStop(1,'#ecd0ba');
+  ctx.fillStyle=bg; ctx.beginPath();
+  ctx.moveTo(cx-rx,topY); ctx.lineTo(cx-rx,baseY); ctx.ellipse(cx,baseY,rx,ry,0,Math.PI,0,true); ctx.lineTo(cx+rx,topY); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle='#ffc6d8'; ctx.lineWidth=8;
+  [.45,.76].forEach(p=>{ ctx.beginPath(); ctx.ellipse(cx,topY+CAKE.h*p,rx,ry,0,0,Math.PI); ctx.stroke(); });
+  const dx=[-108,-72,-40,-8,26,58,92,118], dl=[24,38,20,32,42,22,34,18];
+  ctx.fillStyle='#ffc9dc';
+  dx.forEach((x,i)=>{
+    const rimY=topY+ry*Math.sqrt(1-(x/rx)*(x/rx));
+    ctx.beginPath(); ctx.moveTo(cx+x-9,rimY-4); ctx.lineTo(cx+x-9,rimY+dl[i]); ctx.arc(cx+x,rimY+dl[i],9,Math.PI,0,true); ctx.lineTo(cx+x+9,rimY-4); ctx.closePath(); ctx.fill();
+  });
+  ctx.fillStyle='#fff6f9'; ell(ctx,cx,topY,rx,ry); ctx.fill();
+  ctx.strokeStyle='#ffc9dc'; ctx.lineWidth=5; ctx.stroke();
+  ctx.fillStyle='#fff'; ctx.strokeStyle='#efd9cd'; ctx.lineWidth=2;
+  for(let a=0.08;a<Math.PI;a+=Math.PI/15){ ctx.beginPath(); ctx.arc(cx+rx*Math.cos(a),baseY+ry*Math.sin(a),9,0,7); ctx.fill(); ctx.stroke(); }
+
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  [...g.placed].sort((a,b)=>a.y-b.y).forEach(p=>{
+    const k=p.age<.3 ? 1+.6*(1-p.age/.3)*(1-p.age/.3) : 1;
+    ctx.save(); ctx.shadowColor='rgba(80,40,20,.3)'; ctx.shadowBlur=4; ctx.shadowOffsetY=2;
+    ctx.font=Math.round(p.s*k)+'px '+EMOJI_FONT; ctx.fillText(p.emoji,p.x,p.y); ctx.restore();
+  });
+
+  if(g.ended==='win'){
+    const x=cx, y=topY-10;
+    ctx.fillStyle='#fff'; rr(ctx,x-6,y-40,12,42,3); ctx.fill();
+    ctx.fillStyle='#ff8fb1'; for(let i=0;i<3;i++){ ctx.fillRect(x-6,y-34+i*12,12,5); }
+    const fl=1+Math.sin(g.time*14)*.12;
+    ctx.fillStyle='#ffb300'; ctx.beginPath(); ctx.ellipse(x,y-52,6*fl,11*fl,0,0,7); ctx.fill();
+    ctx.fillStyle='#fff2a8'; ctx.beginPath(); ctx.ellipse(x,y-50,3,6*fl,0,0,7); ctx.fill();
+  }
+}
+
+function drawItem(it,g){
+  const x=it.x, y=it.y, locked=(g.lock===it), danger=y>DEAD_Y-95;
+  ctx.save();
+  ctx.shadowColor='rgba(120,70,50,.28)'; ctx.shadowBlur=10; ctx.shadowOffsetY=4;
+  ctx.fillStyle='rgba(255,255,255,.95)'; ctx.beginPath(); ctx.arc(x,y,30,0,7); ctx.fill();
+  ctx.restore();
+  ctx.lineWidth=locked?5:3; ctx.strokeStyle=locked?'#2bb673':(danger?'#ff6b6b':'#ffb3c9'); ctx.beginPath(); ctx.arc(x,y,30,0,7); ctx.stroke();
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.font='34px '+EMOJI_FONT; ctx.fillText(it.emoji,x,y+2);
+
+  const sh=danger?Math.sin(g.time*30)*1.5:0;
+  const pw=it.pw, ph=34, px=x-pw/2+sh, py=y+36;
+  ctx.save(); ctx.shadowColor='rgba(120,70,50,.2)'; ctx.shadowBlur=6; ctx.shadowOffsetY=2;
+  ctx.fillStyle = it.flash>0 ? '#ffb3b3' : (danger?'#ffe3e3':'#fff'); rr(ctx,px,py,pw,ph,17); ctx.fill(); ctx.restore();
+  ctx.lineWidth=2.5; ctx.strokeStyle=locked?'#2bb673':(danger?'#ff6b6b':'#f2d9cf'); rr(ctx,px,py,pw,ph,17); ctx.stroke();
+  ctx.textBaseline='middle';
+  if(g.L.mode==='letter'){
+    ctx.font='800 24px '+MONO; ctx.fillStyle='#5b3a29'; ctx.textAlign='center';
+    ctx.fillText(it.text.toUpperCase(),x+sh,py+ph/2+1);
+  }else{
+    ctx.font='700 22px '+MONO; ctx.textAlign='left';
+    const sx=px+(pw-it.text.length*CW)/2;
+    for(let i=0;i<it.text.length;i++){
+      ctx.fillStyle = i<it.pos ? '#2bb673' : '#5b3a29';
+      ctx.fillText(it.text[i],sx+i*CW,py+ph/2+1);
+    }
+  }
+}
+
+function draw(){
+  const g=G; if(!g) return;
+  ctx.save();
+  if(g.shake>0) ctx.translate(rand(-1,1)*g.shake*18,rand(-1,1)*g.shake*12);
+  ctx.drawImage(bgc,0,0,W,H);
+
+  ctx.save(); ctx.setLineDash([10,8]); ctx.strokeStyle='rgba(226,82,127,.35)'; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.moveTo(0,DEAD_Y+8); ctx.lineTo(W,DEAD_Y+8); ctx.stroke(); ctx.restore();
+  ctx.font='600 13px sans-serif'; ctx.fillStyle='rgba(226,82,127,.6)'; ctx.textAlign='left'; ctx.textBaseline='alphabetic';
+  ctx.fillText('⚠ 配料掉過這條線就浪費了',12,DEAD_Y+28);
+
+  drawCake(g);
+  [...g.items].sort((a,b)=>a.y-b.y).forEach(it=>{ if(it!==g.lock) drawItem(it,g); });
+  if(g.lock && g.items.includes(g.lock)) drawItem(g.lock,g);
+
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  g.flying.forEach(f=>{
+    const p=clamp(f.t,0,1), e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
+    const x=f.x0+(f.x1-f.x0)*e, y=f.y0+(f.y1-f.y0)*e-Math.sin(p*Math.PI)*90, s=34+(f.s-34)*p;
+    ctx.font=Math.round(s)+'px '+EMOJI_FONT; ctx.fillText(f.emoji,x,y);
+  });
+
+  g.particles.forEach(p=>{
+    const a=clamp(p.life/p.max*1.6,0,1); ctx.globalAlpha=a;
+    if(p.type==='text'){ ctx.font='800 '+p.size+'px sans-serif'; ctx.fillStyle=p.color; ctx.textAlign='center'; ctx.lineWidth=4; ctx.strokeStyle='#fff'; ctx.strokeText(p.text,p.x,p.y); ctx.fillText(p.text,p.x,p.y); }
+    else if(p.type==='conf'){ ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot); ctx.fillStyle=p.color; ctx.fillRect(-5,-3,10,6); ctx.restore(); }
+    else { ctx.fillStyle=p.color; ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,7); ctx.fill(); }
+  });
+  ctx.globalAlpha=1;
+  ctx.restore();
+}
+
+/* =====================================================
+   遊戲：邏輯
+===================================================== */
+function makeSlots(){
+  const {cx,topY,rx,ry}=CAKE, s=[];
+  s.push({x:cx,y:topY+2,s:30});
+  for(let k=0;k<6;k++){ const a=k/6*Math.PI*2+.3; s.push({x:cx+Math.cos(a)*rx*.42,y:topY+Math.sin(a)*ry*.42,s:30}); }
+  for(let k=0;k<9;k++){ const a=k/9*Math.PI*2+.1; s.push({x:cx+Math.cos(a)*rx*.78,y:topY+Math.sin(a)*ry*.72,s:30}); }
+  for(let k=0;k<7;k++){ s.push({x:cx-105+k*35,y:CAKE.topY+ry+46+(k%2)*14,s:26}); }
+  return s;
+}
+
+function openLevel(n){
+  const L=LEVELS[n-1];
+  G={ L, n, items:[], flying:[], placed:[], particles:[], slots:shuffle(makeSlots()).slice(0,L.target),
+      spawnT:99, score:0, combo:0, maxCombo:0, lives:L.lives, misses:0, typedTotal:0, typedCorrect:0,
+      time:0, running:false, paused:false, ended:null, endT:0, lock:null, shake:0, recent:[] };
+  ctx.font='700 22px '+MONO; CW=ctx.measureText('m').width;
+  show('game');
+  $('#gTitle').textContent='第 '+n+' 關・'+L.title;
+  $('#ovPause').classList.add('hidden'); $('#ovResult').classList.add('hidden');
+  const how = L.mode==='letter' ? '輸入配料下方的<b>字母</b>（大小寫都可以）。' : '輸入配料下方的<b>單字</b>：打出第一個字母會鎖定該單字，<kbd>Backspace</kbd> 可取消。';
+  $('#ovIntro').innerHTML=`<div class="panel"><h2>${L.icon} 第 ${n} 關：${L.title}</h2>
+    <p>${L.desc}</p><p>${how}</p>
+    <p>讓 <b>${L.target}</b> 個配料裝飾上蛋糕就過關，並獲得「<b>${L.license.name}</b>」！<br>漏接 <b>${L.lives}</b> 次就失敗。<br><small>按 Enter 或空白鍵開始，Esc 暫停</small></p>
+    <div class="actions"><button class="btn" data-act="start">開始！</button><button class="btn alt" data-act="menu">回選單</button></div></div>`;
+  $('#ovIntro').classList.remove('hidden');
+  hud();
+}
+function startGame(){
+  if(!G||G.running) return;
+  ensureAudio(); $('#ovIntro').classList.add('hidden'); G.running=true;
+  if(document.activeElement) document.activeElement.blur();
+}
+function togglePause(force){
+  if(!G||!G.running||G.ended) return;
+  G.paused = force!=null ? force : !G.paused;
+  $('#ovPause').classList.toggle('hidden',!G.paused);
+  if(G.paused){
+    $('#ovPause').innerHTML=`<div class="panel"><h2>⏸ 暫停中</h2><p>休息一下，準備好再繼續！</p>
+      <div class="actions"><button class="btn" data-act="resume">▶ 繼續</button><button class="btn alt" data-act="retry">🔁 重新開始</button><button class="btn alt" data-act="menu">回選單</button></div></div>`;
+  }
+}
+
+const mult = g => 1+Math.min(4,Math.floor(g.combo/5));
+function hud(){
+  const g=G; if(!g) return;
+  $('#gScore').textContent=g.score;
+  $('#gCombo').textContent=g.combo+(mult(g)>1?'  ×'+mult(g):'');
+  $('#gLives').textContent='❤️'.repeat(g.lives)+'🤍'.repeat(g.L.lives-g.lives);
+  const done=g.placed.length+g.flying.length;
+  $('#gBar').style.width=(done/g.L.target*100)+'%';
+  $('#gProgText').textContent='🍰 蛋糕裝飾進度 '+done+' / '+g.L.target;
+}
+
+function spawn(){
+  const g=G, L=g.L;
+  let text;
+  if(L.mode==='letter'){
+    const used=new Set(g.items.map(i=>i.text));
+    text=pick('abcdefghijklmnopqrstuvwxyz'.split('').filter(c=>!used.has(c)));
+  }else{
+    const firsts=new Set(g.items.map(i=>i.text[0]));
+    let pool=WORDS.filter(w=>w.length>=L.minLen&&w.length<=L.maxLen&&!firsts.has(w[0]));
+    const fresh=pool.filter(w=>!g.recent.includes(w)); if(fresh.length) pool=fresh;
+    text=pick(pool);
+    g.recent.push(text); if(g.recent.length>8) g.recent.shift();
+  }
+  if(!text) return false;
+  const pw = L.mode==='letter' ? 46 : text.length*CW+26;
+  const half=Math.max(pw/2,34)+10;
+  let x=W/2;
+  for(let t=0;t<14;t++){
+    x=half+Math.random()*(W-2*half);
+    if(g.items.every(o=>o.y>170||Math.abs(o.x-x)>(o.half+half)*.9)) break;
+  }
+  g.items.push({text,x,y:-40,emoji:pick(EMOJIS),pw,half,pos:0,flash:0});
+  return true;
+}
+
+function spark(x,y,n,colors){
+  for(let i=0;i<n;i++){
+    const a=rand(0,Math.PI*2), sp=rand(70,230);
+    G.particles.push({type:'dot',x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-60,gy:420,life:rand(.4,.8),max:.8,color:pick(colors),r:rand(2.5,5)});
+  }
+}
+function floatText(x,y,text,color,size){ G.particles.push({type:'text',x,y,vx:0,vy:-55,gy:0,life:.9,max:.9,text,color,size:size||24}); }
+
+function onCorrect(){
+  const g=G; g.combo++; g.maxCombo=Math.max(g.maxCombo,g.combo); g.typedCorrect++;
+  g.score+=10*mult(g); sfx.ok(); hud();
+}
+function onWrong(){
+  const g=G; g.combo=0; g.shake=.25; sfx.bad(); if(g.lock) g.lock.flash=.25; hud();
+}
+function complete(it){
+  const g=G;
+  const slot=g.slots[g.placed.length+g.flying.length];
+  g.items.splice(g.items.indexOf(it),1); if(g.lock===it) g.lock=null;
+  const bonus = g.L.mode==='word' ? it.text.length*5*mult(g) : 0;
+  g.score+=bonus;
+  g.flying.push({emoji:it.emoji,x0:it.x,y0:it.y,x1:slot.x,y1:slot.y,s:slot.s,t:0,dur:.55});
+  spark(it.x,it.y,10,['#ffd95e','#ff9ec4','#fff']);
+  floatText(it.x,it.y-40,'+'+(g.L.mode==='word'?bonus+10*mult(g):10*mult(g)),'#e2527f');
+  sfx.pop(); hud();
+}
+function miss(it){
+  const g=G;
+  g.items.splice(g.items.indexOf(it),1); if(g.lock===it) g.lock=null;
+  g.lives--; g.misses++; g.combo=0; g.shake=.35;
+  spark(it.x,DEAD_Y,12,['#8a5a44','#b07a5a','#d9a38f']);
+  floatText(it.x,DEAD_Y-20,'漏接！','#e04848',26);
+  sfx.miss(); hud();
+  if(g.lives<=0){ g.ended='lose'; g.endT=0; sfx.lose(); }
+}
+function handleLetter(ch){
+  const g=G; g.typedTotal++;
+  if(g.L.mode==='letter'){
+    const c=g.items.filter(i=>i.text===ch).sort((a,b)=>b.y-a.y)[0];
+    if(c){ onCorrect(); complete(c); } else onWrong();
+  }else{
+    if(g.lock){
+      if(g.lock.text[g.lock.pos]===ch){
+        g.lock.pos++; onCorrect();
+        if(g.lock.pos>=g.lock.text.length) complete(g.lock);
+      }else onWrong();
+    }else{
+      const c=g.items.filter(i=>i.text[0]===ch).sort((a,b)=>b.y-a.y)[0];
+      if(c){ g.lock=c; c.pos=1; onCorrect(); if(c.text.length===1) complete(c); }
+      else onWrong();
+    }
+  }
+}
+
+function update(dt){
+  const g=G; g.time+=dt;
+  if(g.shake>0) g.shake=Math.max(0,g.shake-dt);
+  if(!g.ended){
+    g.spawnT+=dt;
+    const need=g.placed.length+g.flying.length+g.items.length;
+    if(need<g.L.target && g.spawnT>=g.L.interval && spawn()) g.spawnT=0;
+    const ramp=1+.35*(g.placed.length/g.L.target);
+    [...g.items].forEach(it=>{
+      it.y+=g.L.speed*ramp*dt; it.flash=Math.max(0,it.flash-dt);
+      if(it.y>DEAD_Y && !g.ended) miss(it);
+    });
+  }
+  [...g.flying].forEach(f=>{
+    f.t+=dt/f.dur;
+    if(f.t>=1){
+      g.flying.splice(g.flying.indexOf(f),1);
+      g.placed.push({emoji:f.emoji,x:f.x1,y:f.y1,s:f.s,age:0});
+      spark(f.x1,f.y1,8,['#fff','#ffd95e','#ff9ec4']); hud();
+    }
+  });
+  g.placed.forEach(p=>p.age+=dt);
+  [...g.particles].forEach(p=>{
+    p.life-=dt; p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=p.gy*dt; if(p.rot!=null) p.rot+=p.vr*dt;
+    if(p.life<=0) g.particles.splice(g.particles.indexOf(p),1);
+  });
+  if(!g.ended && g.placed.length>=g.L.target && g.flying.length===0){ g.ended='win'; g.endT=0; sfx.win(); }
+  if(g.ended){
+    g.endT+=dt;
+    if(g.ended==='win' && g.endT<1.8 && Math.random()<.7){
+      g.particles.push({type:'conf',x:rand(0,W),y:-10,vx:rand(-40,40),vy:rand(80,200),gy:60,life:3,max:3,color:pick(['#ff9ec4','#ffd95e','#8be0c4','#9ec8ff','#c3a2ff']),rot:0,vr:rand(-8,8)});
+    }
+    if(g.endT>(g.ended==='win'?2:1.1)) showResult();
+  }
+}
+
+function showResult(){
+  const g=G; if(!g.running) return; g.running=false;
+  const acc=g.typedTotal?Math.round(g.typedCorrect/g.typedTotal*100):100;
+  let html;
+  if(g.ended==='win'){
+    const stars = (g.misses<=1&&acc>=90)?3:(g.misses<=3?2:1);
+    const prev = save.levels[g.n];
+    const isNewLicense = !(prev && prev.stars>0);
+    const rec = prev || {stars:0,best:0};
+    rec.stars=Math.max(rec.stars,stars); rec.best=Math.max(rec.best,g.score); save.levels[g.n]=rec; persist();
+    const hasNext=g.n<LEVELS.length;
+    html=`<div class="panel"><h2>🎉 蛋糕完成！</h2><div class="stars">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div>
+      <div class="lic-unlock-box">
+        ${g.L.license.badge} <b>${isNewLicense?'新獲得執照：':'已持有執照：'}${g.L.license.name}</b>
+      </div>
+      <ul class="stat-list"><li>分數：<b>${g.score}</b></li><li>正確率：<b>${acc}%</b></li><li>最高連擊：<b>${g.maxCombo}</b></li><li>漏接：<b>${g.misses}</b> 次</li><li>用時：<b>${Math.round(g.time)}</b> 秒</li><li>最佳紀錄：<b>${rec.best}</b></li></ul>
+      <div class="actions">${hasNext?'<button class="btn" data-act="next">下一關 ▶</button>':''}<button class="btn alt" data-act="retry">🔁 再玩一次</button><button class="btn alt" data-act="menu">回選單</button></div></div>`;
+  }else{
+    html=`<div class="panel"><h2>😢 蛋糕搞砸了…</h2>
+      <p>配料漏接太多次了，別氣餒！<br>放慢一點、看準位置再打，也可以先回「鍵盤位置對照」熟悉一下。</p>
+      <ul class="stat-list"><li>分數：<b>${g.score}</b></li><li>正確率：<b>${acc}%</b></li><li>完成：<b>${g.placed.length}/${g.L.target}</b></li><li>最高連擊：<b>${g.maxCombo}</b></li></ul>
+      <div class="actions"><button class="btn" data-act="retry">🔁 再試一次</button><button class="btn alt" data-act="menu">回選單</button></div></div>`;
+  }
+  $('#ovResult').innerHTML=html; $('#ovResult').classList.remove('hidden');
+}
+
+function act(a){
+  ensureAudio();
+  if(a==='start') startGame();
+  else if(a==='menu') goMenu();
+  else if(a==='retry') openLevel(G.n);
+  else if(a==='next') openLevel(G.n+1);
+  else if(a==='resume') togglePause(false);
+}
+$('#stage').addEventListener('click',e=>{ const b=e.target.closest('[data-act]'); if(b) act(b.dataset.act); });
+$('#gBack').onclick=goMenu;
+$('#gPause').onclick=()=>{ if(document.activeElement) document.activeElement.blur(); togglePause(); };
+
+function gameKey(e){
+  if(!G) return;
+  const introOn=!$('#ovIntro').classList.contains('hidden');
+  const resOn=!$('#ovResult').classList.contains('hidden');
+  if(introOn){ if(e.code==='Enter'||e.code==='Space'){ e.preventDefault(); startGame(); } return; }
+  if(resOn){ if(e.code==='Enter'){ e.preventDefault(); act(G.ended==='win'&&G.n<LEVELS.length?'next':'retry'); } return; }
+  if(e.code==='Escape'){ e.preventDefault(); togglePause(); return; }
+  if(!G.running||G.paused||G.ended) return;
+  if(e.code==='Backspace'){ e.preventDefault(); if(G.lock){ G.lock.pos=0; G.lock=null; } return; }
+  if(e.code==='Space') e.preventDefault();
+  if(e.repeat) return;
+  const ch=codeToChar(e.code); if(!ch||ch===';') return;
+  e.preventDefault(); handleLetter(ch);
+}
+
+/* =====================================================
+   全域事件與主迴圈
+===================================================== */
+addEventListener('keydown',e=>{
+  ensureAudio();
+  if(e.ctrlKey||e.metaKey||e.altKey) return;
+  if(cur==='tutorial') tutorialKey(e);
+  else if(cur==='game') gameKey(e);
+});
+addEventListener('blur',()=>{ if(cur==='game'&&G&&G.running&&!G.paused&&!G.ended) togglePause(true); });
+
+let last=0;
+function loop(ts){
+  const dt=Math.min(.05,(ts-last)/1000||0); last=ts;
+  if(cur==='game'&&G){
+    if(G.running&&!G.paused) update(dt);
+    draw();
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+renderMenu();
+})();
+</script>
+</body>
+</html>
